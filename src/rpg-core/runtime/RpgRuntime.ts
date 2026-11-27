@@ -284,6 +284,19 @@ export class RpgRuntime {
     this.notify();
   }
 
+  patchMonsterInstance(
+    instanceId: string,
+    patch: Partial<Pick<MonsterInstance, 'currentHp' | 'maxHp' | 'row' | 'activeStatuses'>>
+  ): void {
+    const idx = this.encounter.findIndex((m) => m.instanceId === instanceId);
+    if (idx === -1) return;
+    this.encounter[idx] = {
+      ...this.encounter[idx],
+      ...deepClone(patch),
+    };
+    this.notify();
+  }
+
   fullRestoreParty(): void {
     for (const member of this.party) {
       member.currentHp = member.maxHp;
@@ -438,6 +451,7 @@ export class RpgRuntime {
           activeStatuses: [],
           resistances: { ...def.resistances },
           attacks: deepClone(def.attacks),
+          spellIds: def.spellIds ? [...def.spellIds] : undefined,
         } as MonsterInstance;
       })
       .filter((m): m is MonsterInstance => Boolean(m));
@@ -789,7 +803,28 @@ export class RpgRuntime {
         monsterAttacker.moraleBroken ||
         monsterAttacker.activeStatuses.some((st) => INCAPACITATING_STATUSES.includes(st))
       ) {
-        return { ok: false, errorCode: 'ACTOR_UNABLE', events };
+        return {
+          ok: false,
+          errorCode: 'ACTOR_UNABLE',
+          message: `${monsterAttacker.name.en} cannot act.`,
+          messageLocalized: {
+            en: `${monsterAttacker.name.en} cannot act.`,
+            hu: `${monsterAttacker.name.hu} harcképtelen, nem tud támadni.`,
+          },
+          events,
+        };
+      }
+      if (partyTarget.currentHp <= 0 || partyTarget.activeStatuses.includes('dead')) {
+        return {
+          ok: false,
+          errorCode: 'TARGET_NOT_FOUND',
+          message: `${partyTarget.name} is already defeated.`,
+          messageLocalized: {
+            en: `${partyTarget.name} is already defeated.`,
+            hu: `${partyTarget.name} már harcképtelen.`,
+          },
+          events,
+        };
       }
       const attack = monsterAttacker.attacks[0] ?? {
         name: { en: 'Strike', hu: 'Csapás' },
@@ -813,6 +848,28 @@ export class RpgRuntime {
         this.rng
       );
 
+      const trace: ResolutionTrace = {
+        action: 'attack',
+        actorId: monsterAttacker.instanceId,
+        targetIds: [partyTarget.id],
+        clockMs: this.clockMs,
+        formula: `THAC0 ${monsterAttacker.thac0} vs AC ${targetSheet.effectiveAc} (${attack.damageDice})`,
+        requiresHitRoll: true,
+        rolls: [
+          {
+            label: 'Attack d20',
+            expression: '1d20',
+            rawSummary: `[${res.d20Roll}] (need >= ${res.requiredRoll})`,
+            total: res.d20Roll,
+          },
+        ],
+        modifiers: [
+          { label: 'THAC0', value: monsterAttacker.thac0 },
+          { label: 'Target AC', value: targetSheet.effectiveAc },
+        ],
+        inventoryDiff: [],
+      };
+
       if (!res.hit) {
         events.push({
           type: 'MISS',
@@ -822,8 +879,15 @@ export class RpgRuntime {
           requiredRoll: res.requiredRoll,
           isCritMiss: res.isCritMiss,
         });
-        return { ok: true, events };
+        return { ok: true, events, trace };
       }
+
+      trace.rolls.push({
+        label: attack.name.en,
+        expression: attack.damageDice,
+        rawSummary: String(res.rawDamage),
+        total: res.finalDamage,
+      });
 
       partyTarget.currentHp = Math.max(0, partyTarget.currentHp - res.finalDamage);
       const defeated = partyTarget.currentHp === 0;
@@ -842,10 +906,160 @@ export class RpgRuntime {
       });
 
       this.notify();
-      return { ok: true, events };
+      return { ok: true, events, trace };
     }
 
     return { ok: false, errorCode: 'TARGET_NOT_FOUND', events };
+  }
+
+  performMonsterCast(req: {
+    monsterInstanceId: string;
+    spellId: string;
+    targetIds: string[];
+  }): ActionOutcome {
+    const events: RpgEvent[] = [];
+    const monster = this.encounter.find((m) => m.instanceId === req.monsterInstanceId);
+    if (!monster) {
+      return { ok: false, errorCode: 'ACTOR_NOT_FOUND', events };
+    }
+    if (
+      monster.currentHp <= 0 ||
+      monster.moraleBroken ||
+      monster.activeStatuses.some((st) => INCAPACITATING_STATUSES.includes(st))
+    ) {
+      return {
+        ok: false,
+        errorCode: 'ACTOR_UNABLE',
+        message: `${monster.name.en} cannot cast.`,
+        messageLocalized: {
+          en: `${monster.name.en} cannot cast.`,
+          hu: `${monster.name.hu} harcképtelen, nem tud varázsolni.`,
+        },
+        events,
+      };
+    }
+
+    const spell = this.bundle.spells.find((s) => s.id === req.spellId);
+    if (!spell) {
+      return { ok: false, errorCode: 'SPELL_NOT_FOUND', events };
+    }
+
+    const targets = req.targetIds
+      .map((tid) => this.party.find((p) => p.id === tid))
+      .filter((p): p is CharacterSheetState => Boolean(p && p.currentHp > 0 && !p.activeStatuses.includes('dead')));
+
+    if (targets.length === 0) {
+      return {
+        ok: false,
+        errorCode: 'TARGET_NOT_FOUND',
+        message: 'No valid living hero target.',
+        messageLocalized: { en: 'No valid living hero target.', hu: 'Nincs élő célpont a csapatban.' },
+        events,
+      };
+    }
+
+    const monDef = this.bundle.monsters.find((m) => m.id === monster.monsterId);
+    const casterLevel = Math.max(1, monDef?.levelOrHd ?? 1);
+
+    const trace: ResolutionTrace = {
+      action: 'cast_spell',
+      actorId: monster.instanceId,
+      targetIds: targets.map((t) => t.id),
+      clockMs: this.clockMs,
+      formula: spell.formula.dice ?? spell.formula.effectType,
+      requiresHitRoll: false,
+      rolls: [],
+      modifiers: [],
+      inventoryDiff: [],
+    };
+
+    events.push({
+      type: 'SPELL_CAST',
+      casterId: monster.instanceId,
+      spellId: spell.id,
+      spellName: spell.name,
+      source: 'balzaali',
+      manaSpent: 0,
+      targetIds: targets.map((t) => t.id),
+    });
+
+    for (const target of targets) {
+      if (spell.formula.saveNegates) {
+        const dc = spell.formula.saveDc ?? 12 + spell.tier;
+        const maxLvl = Math.max(...Object.values(target.levels), 1);
+        const save = resolveSavingThrow(maxLvl, dc, this.rng);
+        trace.rolls.push({
+          label: `Saving Throw (${target.name})`,
+          expression: `1d20+${save.bonus}`,
+          rawSummary: `[${save.d20}] + ${save.bonus} vs DC ${save.targetDc}`,
+          total: save.total,
+        });
+        trace.saveRoll = {
+          targetId: target.id,
+          roll: save.total,
+          targetDc: save.targetDc,
+          negated: save.saved,
+        };
+        if (save.saved) {
+          if (spell.formula.applyStatus) {
+            events.push({
+              type: 'STATUS_APPLIED',
+              targetId: target.id,
+              status: spell.formula.applyStatus,
+              resisted: true,
+            });
+          }
+          continue;
+        }
+      }
+
+      if (spell.formula.effectType === 'damage' && spell.formula.dice) {
+        const dmg = calculateSpellDamageDetailed(spell, casterLevel, {}, this.rng);
+        trace.formula = dmg.formula;
+        trace.rolls.push(...dmg.rolls);
+        target.currentHp = Math.max(0, target.currentHp - dmg.finalDamage);
+        const defeated = target.currentHp === 0;
+        if (defeated && !target.activeStatuses.includes('downed')) {
+          target.activeStatuses.push('downed');
+        }
+        events.push({
+          type: 'DAMAGE',
+          sourceId: monster.instanceId,
+          targetId: target.id,
+          amount: dmg.finalDamage,
+          damageType: spell.formula.damageType ?? 'magic',
+          isCrit: false,
+          targetRemainingHp: target.currentHp,
+          targetDefeated: defeated,
+        });
+      }
+
+      if (spell.formula.applyStatus) {
+        if (!target.activeStatuses.includes(spell.formula.applyStatus)) {
+          target.activeStatuses.push(spell.formula.applyStatus);
+        }
+        if (spell.formula.durationSec && spell.formula.durationSec > 0) {
+          const effId = `eff_${this.effectSeq++}`;
+          this.timedEffects.push({
+            id: effId,
+            sourceSpellId: spell.id,
+            sourceCasterId: monster.instanceId,
+            targetId: target.id,
+            effectType: spell.formula.effectType === 'ac_override' ? 'ac_override' : 'debuff',
+            applyStatus: spell.formula.applyStatus,
+            setBaseAc: spell.formula.setBaseAc,
+            nonStackingGroup: spell.formula.nonStackingGroup,
+            startedAtMs: this.clockMs,
+            expiresAtMs: this.clockMs + spell.formula.durationSec * 1000,
+            durationSec: spell.formula.durationSec,
+          });
+        }
+        events.push({ type: 'STATUS_APPLIED', targetId: target.id, status: spell.formula.applyStatus });
+      }
+    }
+
+    this.notify();
+    return { ok: true, events, trace };
   }
 
   castSpell(req: {

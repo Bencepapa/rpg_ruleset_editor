@@ -51,3 +51,63 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #665B48;
 }
+
+@keyframes rpg-stat-shake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-4px) scale(1.06); }
+  30% { transform: translateX(4px) scale(1.06); }
+  45% { transform: translateX(-3px); }
+  60% { transform: translateX(3px); }
+  75% { transform: translateX(-2px); }
+}
+
+@keyframes rpg-stat-glow-hp {
+  0% {
+    text-shadow: 0 0 0 rgba(52, 211, 153, 0);
+    filter: brightness(1);
+    transform: scale(1);
+  }
+  35% {
+    text-shadow: 0 0 10px rgba(52, 211, 153, 0.95), 0 0 18px rgba(16, 185, 129, 0.7);
+    filter: brightness(1.35);
+    transform: scale(1.1);
+  }
+  100% {
+    text-shadow: 0 0 0 rgba(52, 211, 153, 0);
+    filter: brightness(1);
+    transform: scale(1);
+  }
+}
+
+@keyframes rpg-stat-glow-mana {
+  0% {
+    text-shadow: 0 0 0 rgba(56, 189, 248, 0);
+    filter: brightness(1);
+    transform: scale(1);
+  }
+  35% {
+    text-shadow: 0 0 10px rgba(56, 189, 248, 0.95), 0 0 18px rgba(60, 142, 184, 0.8);
+    filter: brightness(1.35);
+    transform: scale(1.1);
+  }
+  100% {
+    text-shadow: 0 0 0 rgba(56, 189, 248, 0);
+    filter: brightness(1);
+    transform: scale(1);
+  }
+}
+
+.animate-stat-shake {
+  display: inline-block;
+  animation: rpg-stat-shake 0.52s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.animate-stat-glow-hp {
+  display: inline-block;
+  animation: rpg-stat-glow-hp 0.8s ease-out both;
+}
+
+.animate-stat-glow-mana {
+  display: inline-block;
+  animation: rpg-stat-glow-mana 0.8s ease-out both;
+}

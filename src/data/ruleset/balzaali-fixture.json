@@ -269,6 +269,28 @@
       }
     },
     {
+      "id": "longsword",
+      "name": { "en": "Longsword", "hu": "Hosszúkard" },
+      "category": "weapon",
+      "slot": "main_hand",
+      "inventoryIconId": "icon_longsword",
+      "worldVisualId": "mesh_longsword",
+      "weight": 4,
+      "goldValue": 15,
+      "stackable": false,
+      "maxStack": 1,
+      "identifiedByDefault": true,
+      "weaponStats": {
+        "damageDice": "1d8",
+        "damageType": "slashing",
+        "magicBonus": 0,
+        "attackSpeedMs": 1200,
+        "range": "melee",
+        "twoHanded": false,
+        "tags": ["sword"]
+      }
+    },
+    {
       "id": "comp_common",
       "name": { "en": "Common Component", "hu": "Hétköznapi komponens" },
       "category": "resource",
@@ -493,6 +515,26 @@
       "lootTable": [
         { "itemId": "mat_swamp_petals", "dropChance": 0.6, "minQty": 3, "maxQty": 3 }
       ]
+    },
+    {
+      "id": "goblin_shaman",
+      "name": { "en": "Goblin Shaman", "hu": "Goblin sámán" },
+      "actorVisualId": "actor_goblin_shaman",
+      "isUndead": false,
+      "levelOrHd": 2,
+      "maxHpDice": "1d8+9",
+      "baseAc": 7,
+      "thac0": 19,
+      "morale": 7,
+      "xpReward": 75,
+      "attacks": [
+        { "name": { "en": "Gnarled Staff", "hu": "Botütés" }, "damageDice": "1d4", "damageType": "bludgeoning", "attackSpeedMs": 2200 }
+      ],
+      "resistances": {},
+      "lootTable": [
+        { "itemId": "mat_charcoal", "dropChance": 0.5, "minQty": 1, "maxQty": 1 }
+      ],
+      "spellIds": ["magic_missile", "fire_spell"]
     }
   ],
   "checkRules": [
@@ -602,7 +644,7 @@
           "currentMana": 0,
           "maxMana": 0,
           "morale": 10,
-          "equipped": { "main_hand": "dagger" },
+          "equipped": { "main_hand": "longsword" },
           "spellbookIds": [],
           "memorizedSpellIds": [],
           "learnedSpellIds": [],

@@ -3,6 +3,7 @@ import { Hammer, Lock, Unlock } from 'lucide-react';
 import { previewCraft } from '../engine/crafting';
 import { InventoryState } from '../runtime/events';
 import { Locale, RulesetBundle } from '../types/ruleset.types';
+import { getComponentVisualMeta } from './componentMeta';
 
 interface InventoryCraftViewProps {
   bundle: RulesetBundle;
@@ -108,14 +109,18 @@ export const InventoryCraftView: React.FC<InventoryCraftViewProps> = ({
         {craftedIds.map((cid) => {
           const item = bundle.items.find((i) => i.id === cid);
           const qty = inventory.quantities[cid] ?? 0;
+          const meta = getComponentVisualMeta(cid);
           return (
             <div
               key={cid}
               className="bg-[#17191B] border border-[#665B48]/70 rounded p-2.5 flex items-center justify-between gap-2"
             >
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-[#EEE3CA] truncate">
-                  {item?.name[locale] ?? cid}
+                <div className="text-xs font-semibold text-[#EEE3CA] truncate flex items-center gap-1.5">
+                  <span className={`inline-flex items-center justify-center p-0.5 rounded border shrink-0 ${meta.badgeClass}`}>
+                    {meta.renderIcon('w-3 h-3')}
+                  </span>
+                  <span className="truncate">{item?.name[locale] ?? cid}</span>
                 </div>
                 <div className="mt-1 flex items-center gap-1.5 flex-wrap">
                   <span className="text-base font-mono tabular-nums font-bold text-[#C6A365]">
@@ -163,8 +168,13 @@ export const InventoryCraftView: React.FC<InventoryCraftViewProps> = ({
               }`}
             >
               <div className="flex items-start justify-between gap-1">
-                <span className="text-xs font-medium text-[#EEE3CA] leading-tight">
-                  {item.name[locale]}
+                <span className="text-xs font-medium text-[#EEE3CA] leading-tight flex items-center gap-1">
+                  {!unitInfo && (
+                    <span className={`inline-flex items-center justify-center p-0.5 rounded border shrink-0 ${getComponentVisualMeta(item.id).badgeClass}`}>
+                      {getComponentVisualMeta(item.id).renderIcon('w-2.5 h-2.5')}
+                    </span>
+                  )}
+                  <span>{item.name[locale]}</span>
                 </span>
                 {sandboxEditable && onToggleLock && (
                   <button

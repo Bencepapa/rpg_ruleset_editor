@@ -167,3 +167,31 @@ test('R05: validateRuleset handles malformed unknown inputs and duplicate IDs wi
   const dupIssues = validateRuleset(dupBundle);
   assert.ok(dupIssues.some((i) => i.id.startsWith('dup_spells_')));
 });
+
+test('Enemy melee performAttack produces ResolutionTrace and performMonsterCast damages party', () => {
+  const balzaaliBundle = getBalzaaliFixtureBundle();
+  const rt = new RpgRuntime(balzaaliBundle, { rng: () => 0.99, initialClockMs: 0 });
+  rt.spawnEncounter(['orc_warrior', 'goblin_shaman']);
+
+  // High roll (0.99 -> d20=20) hits Kaelen and emits full ResolutionTrace
+  const melee = rt.performAttack({ attackerId: 'orc_warrior_1', targetId: 'char_balzaali_guard' });
+  assert.equal(melee.ok, true);
+  assert.ok(melee.trace);
+  assert.equal(melee.trace?.requiresHitRoll, true);
+  assert.ok(melee.trace!.rolls.length >= 1);
+
+  const hpAfterMelee = rt.getActiveParty().find((m) => m.id === 'char_balzaali_guard')!.currentHp;
+  assert.ok(hpAfterMelee < 28);
+
+  // Goblin Shaman casts magic_missile at Lyra
+  const hpBeforeCast = rt.getActiveParty().find((m) => m.id === 'char_balzaali_mage')!.currentHp;
+  const cast = rt.performMonsterCast({
+    monsterInstanceId: 'goblin_shaman_2',
+    spellId: 'magic_missile',
+    targetIds: ['char_balzaali_mage'],
+  });
+  assert.equal(cast.ok, true);
+  assert.ok(cast.trace);
+  const hpAfterCast = rt.getActiveParty().find((m) => m.id === 'char_balzaali_mage')!.currentHp;
+  assert.ok(hpAfterCast < hpBeforeCast);
+});

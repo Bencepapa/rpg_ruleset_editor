@@ -178,6 +178,7 @@ export interface MonsterDef {
   attacks: MonsterAttackDef[];
   resistances: Partial<Record<DamageType, number>>;
   lootTable: MonsterLootEntry[];
+  spellIds?: string[];
 }
 
 export interface CheckRuleDef {
@@ -335,6 +336,7 @@ export interface MonsterInstance {
   activeStatuses: StatusEffectId[];
   resistances: Partial<Record<DamageType, number>>;
   attacks: MonsterAttackDef[];
+  spellIds?: string[];
 }
 
 export interface ComputedMonsterStatus {
@@ -531,6 +533,7 @@ export const MonsterDefSchema = z.object({
     minQty: z.number().int().min(1),
     maxQty: z.number().int().min(1),
   })),
+  spellIds: z.array(z.string()).optional(),
 });
 
 export const CheckRuleDefSchema = z.object({
