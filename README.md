@@ -4,6 +4,8 @@ Pluggable AD&D 2nd Edition RPG engine, live encounter runtime, deterministic bat
 
 **Live GitHub Pages:** https://bencepapa.github.io/rpg_ruleset_editor/
 
+Development plan: [Balzaali core review and trial plan (Hungarian)](docs/BALZAALI_REVIEW_AND_TRIAL_PLAN.hu.md).
+
 ## Features
 
 - **AD&D 2e Rules Engine (`src/rpg-core/engine/`):** Descending AC, THAC0 attack resolution (auto-hit 20 / auto-miss 1), seeded dice expression parser (`NdM+K`), Vancian spell slots + WIS bonus slots, XP curve & multiclass splitting, `2d6` morale checks, and cross-reference validation.
