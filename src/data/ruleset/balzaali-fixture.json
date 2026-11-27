@@ -1,0 +1,614 @@
+{
+  "schemaVersion": "1.0.0",
+  "rulesetVersion": "0.1.0-fixture",
+  "rulesetId": "balzaali-trial-fixture",
+  "title": {
+    "en": "Balzaali Custom Magic · Test Fixture Ruleset",
+    "hu": "Balzaali egyedi mágiarendszer · Tesztfixtúra"
+  },
+  "globalRules": {
+    "primeRequisiteXpThreshold": 16,
+    "primeRequisiteXpBonus": 0.1,
+    "critHitD20": 20,
+    "critMissD20": 1,
+    "moraleCheckDice": "2d6",
+    "spellcastingMode": "balzaali",
+    "tierComponentMap": {
+      "1": "comp_common",
+      "2": "comp_common",
+      "3": "comp_uncommon",
+      "4": "comp_uncommon",
+      "5": "comp_rare",
+      "6": "comp_rare"
+    },
+    "manaConfig": {
+      "baseMana": 10,
+      "manaPerPrimePoint": 2,
+      "restRegenFraction": 0.5
+    },
+    "scrollRules": {
+      "manaExempt": true,
+      "componentsExempt": true,
+      "cooldownExempt": true
+    }
+  },
+  "classes": [
+    {
+      "id": "mage",
+      "name": { "en": "Arcane Weaver", "hu": "Balzaali mágus" },
+      "description": {
+        "en": "Learned-spell caster powered by mana, alchemical components, and per-spell cooldowns.",
+        "hu": "Megtanult varázslatokat használó mágus, aki manából, komponensekből és visszatöltődésből gazdálkodik."
+      },
+      "resourceType": "mana",
+      "primeRequisite": ["INT"],
+      "hitDie": "d4",
+      "allowedArmorMax": "none",
+      "allowedShieldMax": "none",
+      "allowedWeaponTags": ["dagger", "staff"],
+      "canDualWield": false,
+      "spellSchool": "mage",
+      "progression": [
+        { "level": 1, "xpRequired": 0, "hpGainDice": "1d4", "thac0": 20, "spellSlots": [1, 0, 0, 0, 0, 0] },
+        { "level": 2, "xpRequired": 2500, "hpGainDice": "1d4", "thac0": 20, "spellSlots": [2, 0, 0, 0, 0, 0] },
+        { "level": 3, "xpRequired": 5000, "hpGainDice": "1d4", "thac0": 20, "spellSlots": [2, 1, 0, 0, 0, 0] },
+        { "level": 4, "xpRequired": 10000, "hpGainDice": "1d4", "thac0": 19, "spellSlots": [3, 2, 0, 0, 0, 0] },
+        { "level": 5, "xpRequired": 20000, "hpGainDice": "1d4", "thac0": 19, "spellSlots": [4, 2, 1, 0, 0, 0] },
+        { "level": 6, "xpRequired": 40000, "hpGainDice": "1d4", "thac0": 19, "spellSlots": [4, 2, 2, 0, 0, 0] },
+        { "level": 7, "xpRequired": 60000, "hpGainDice": "1d4", "thac0": 18, "spellSlots": [4, 3, 2, 1, 0, 0] },
+        { "level": 8, "xpRequired": 90000, "hpGainDice": "1d4", "thac0": 18, "spellSlots": [4, 3, 3, 2, 0, 0] },
+        { "level": 9, "xpRequired": 135000, "hpGainDice": "1d4", "thac0": 18, "spellSlots": [4, 3, 3, 2, 1, 0] },
+        { "level": 10, "xpRequired": 250000, "hpGainDice": "1d4", "thac0": 17, "spellSlots": [4, 4, 3, 2, 2, 0] },
+        { "level": 11, "xpRequired": 375000, "hpGainDice": "+1", "thac0": 17, "spellSlots": [4, 4, 4, 3, 3, 0] },
+        { "level": 12, "xpRequired": 750000, "hpGainDice": "+1", "thac0": 17, "spellSlots": [4, 4, 4, 4, 4, 1] },
+        { "level": 13, "xpRequired": 1125000, "hpGainDice": "+1", "thac0": 16, "spellSlots": [5, 5, 5, 4, 4, 2] }
+      ]
+    },
+    {
+      "id": "fighter",
+      "name": { "en": "Vanguard", "hu": "Élvonalbeli harcos" },
+      "description": {
+        "en": "Frontline martial protector.",
+        "hu": "Első soros fegyverforgató védelmező."
+      },
+      "resourceType": "none",
+      "primeRequisite": ["STR"],
+      "hitDie": "d10",
+      "allowedArmorMax": "heavy",
+      "allowedShieldMax": "large",
+      "allowedWeaponTags": ["sword", "dagger"],
+      "canDualWield": false,
+      "spellSchool": "none",
+      "progression": [
+        { "level": 1, "xpRequired": 0, "hpGainDice": "1d10", "thac0": 20, "spellSlots": [0, 0, 0, 0, 0, 0] },
+        { "level": 2, "xpRequired": 2000, "hpGainDice": "1d10", "thac0": 19, "spellSlots": [0, 0, 0, 0, 0, 0] },
+        { "level": 3, "xpRequired": 4000, "hpGainDice": "1d10", "thac0": 18, "spellSlots": [0, 0, 0, 0, 0, 0] },
+        { "level": 4, "xpRequired": 8000, "hpGainDice": "1d10", "thac0": 17, "spellSlots": [0, 0, 0, 0, 0, 0] },
+        { "level": 5, "xpRequired": 16000, "hpGainDice": "1d10", "thac0": 16, "spellSlots": [0, 0, 0, 0, 0, 0] },
+        { "level": 6, "xpRequired": 32000, "hpGainDice": "1d10", "thac0": 15, "spellSlots": [0, 0, 0, 0, 0, 0] },
+        { "level": 7, "xpRequired": 64000, "hpGainDice": "1d10", "thac0": 14, "spellSlots": [0, 0, 0, 0, 0, 0] },
+        { "level": 8, "xpRequired": 125000, "hpGainDice": "1d10", "thac0": 13, "spellSlots": [0, 0, 0, 0, 0, 0] },
+        { "level": 9, "xpRequired": 250000, "hpGainDice": "1d10", "thac0": 12, "spellSlots": [0, 0, 0, 0, 0, 0] },
+        { "level": 10, "xpRequired": 500000, "hpGainDice": "+3", "thac0": 11, "spellSlots": [0, 0, 0, 0, 0, 0] },
+        { "level": 11, "xpRequired": 750000, "hpGainDice": "+3", "thac0": 10, "spellSlots": [0, 0, 0, 0, 0, 0] },
+        { "level": 12, "xpRequired": 1000000, "hpGainDice": "+3", "thac0": 9, "spellSlots": [0, 0, 0, 0, 0, 0] },
+        { "level": 13, "xpRequired": 1250000, "hpGainDice": "+3", "thac0": 8, "spellSlots": [0, 0, 0, 0, 0, 0] }
+      ]
+    }
+  ],
+  "races": [
+    {
+      "id": "human",
+      "name": { "en": "Human", "hu": "Ember" },
+      "playable": true,
+      "statModifiers": {},
+      "baseMorale": 8,
+      "allowedClassIds": ["fighter", "mage"],
+      "allowedMulticlassIds": [],
+      "immunities": {}
+    },
+    {
+      "id": "elf",
+      "name": { "en": "Elf", "hu": "Tünde" },
+      "playable": true,
+      "statModifiers": { "DEX": 1, "CON": -1 },
+      "baseMorale": 8,
+      "allowedClassIds": ["fighter", "mage"],
+      "allowedMulticlassIds": [],
+      "immunities": { "raiseDead": true }
+    }
+  ],
+  "spells": [
+    {
+      "id": "magic_missile",
+      "name": { "en": "Magic Missile", "hu": "Mágikus lövedék" },
+      "school": "mage",
+      "tier": 1,
+      "category": "offensive",
+      "targetScope": "single_enemy",
+      "requiresFrontRow": false,
+      "castTimeMs": 300,
+      "manaCost": 10,
+      "cooldownSec": 2,
+      "componentTier": "none",
+      "magicTag": "energy",
+      "formula": {
+        "effectType": "damage",
+        "dice": "1d4+1",
+        "scalesWithCasterLevel": false,
+        "damageType": "magic"
+      },
+      "description": {
+        "en": "Starter energy magic bolt. Costs 10 mana and requires no components.",
+        "hu": "Kezdő energiamágia lövedék. 10 manába kerül, komponenst nem igényel."
+      }
+    },
+    {
+      "id": "fire_spell",
+      "name": { "en": "Flame Bolt", "hu": "Tűzlövedék" },
+      "school": "mage",
+      "tier": 2,
+      "category": "offensive",
+      "targetScope": "single_enemy",
+      "requiresFrontRow": false,
+      "castTimeMs": 500,
+      "manaCost": 15,
+      "cooldownSec": 4,
+      "componentTier": "common",
+      "extraComponents": [{ "itemId": "mat_charcoal", "quantity": 1 }],
+      "magicTag": "fire",
+      "formula": {
+        "effectType": "damage",
+        "dice": "2d6+2",
+        "damageType": "fire"
+      },
+      "description": {
+        "en": "Searing fire bolt requiring 15 mana, 1 common component, and 1 charcoal.",
+        "hu": "Égető tűzlövedék: 15 mana, 1 hétköznapi komponens és 1 szén szükséges hozzá."
+      }
+    },
+    {
+      "id": "arcane_armor",
+      "name": { "en": "Arcane Armor", "hu": "Mágikus vértezet" },
+      "school": "mage",
+      "tier": 1,
+      "category": "defensive",
+      "targetScope": "single_ally",
+      "requiresFrontRow": false,
+      "castTimeMs": 400,
+      "manaCost": 8,
+      "cooldownSec": 5,
+      "componentTier": "common",
+      "magicTag": "arcane",
+      "formula": {
+        "effectType": "ac_override",
+        "setBaseAc": 5,
+        "nonStackingGroup": "base_ac_spell",
+        "applyStatus": "armor_spell",
+        "durationSec": 10
+      },
+      "description": {
+        "en": "Sets base AC to 5 for 10 seconds (non-stacking with other base AC spells).",
+        "hu": "10 másodpercre 5-re állítja az alap AC-t (nem összeadódó védelmi csoport)."
+      }
+    },
+    {
+      "id": "mystic_shield",
+      "name": { "en": "Mystic Shield", "hu": "Mágikus pajzs" },
+      "school": "mage",
+      "tier": 2,
+      "category": "defensive",
+      "targetScope": "single_ally",
+      "requiresFrontRow": false,
+      "castTimeMs": 350,
+      "manaCost": 12,
+      "cooldownSec": 6,
+      "componentTier": "common",
+      "magicTag": "arcane",
+      "formula": {
+        "effectType": "ac_override",
+        "setBaseAc": 3,
+        "nonStackingGroup": "base_ac_spell",
+        "applyStatus": "shield_spell",
+        "durationSec": 10
+      },
+      "description": {
+        "en": "Overrides base AC to 3 for 10 seconds, replacing weaker base AC buffs.",
+        "hu": "10 másodpercre 3-ra állítja az alap AC-t, felülírva a gyengébb alapvédelmet."
+      }
+    },
+    {
+      "id": "illusion_phantasm",
+      "name": { "en": "Spectral Phantasm", "hu": "Kísérteties illúzió" },
+      "school": "mage",
+      "tier": 3,
+      "category": "control",
+      "targetScope": "single_enemy",
+      "requiresFrontRow": false,
+      "castTimeMs": 550,
+      "manaCost": 18,
+      "cooldownSec": 6,
+      "componentTier": "uncommon",
+      "extraComponents": [{ "itemId": "mat_eyeball", "quantity": 1 }],
+      "magicTag": "illusion",
+      "formula": {
+        "effectType": "debuff",
+        "applyStatus": "feared",
+        "durationSec": 8,
+        "saveNegates": true,
+        "saveDc": 14,
+        "moraleDelta": -2
+      },
+      "description": {
+        "en": "Illusion spell requiring an uncommon component and an eyeball; save negates.",
+        "hu": "Illúziómágia: nem gyakori komponenst és szemgolyót igényel, mentődobás semlegesíti."
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "dagger",
+      "name": { "en": "Dagger", "hu": "Tőr" },
+      "category": "weapon",
+      "slot": "main_hand",
+      "inventoryIconId": "icon_dagger",
+      "worldVisualId": "mesh_dagger",
+      "weight": 1,
+      "goldValue": 2,
+      "stackable": false,
+      "maxStack": 1,
+      "identifiedByDefault": true,
+      "weaponStats": {
+        "damageDice": "1d4",
+        "damageType": "piercing",
+        "magicBonus": 0,
+        "attackSpeedMs": 1000,
+        "range": "melee",
+        "twoHanded": false,
+        "tags": ["dagger"]
+      }
+    },
+    {
+      "id": "comp_common",
+      "name": { "en": "Common Component", "hu": "Hétköznapi komponens" },
+      "category": "resource",
+      "componentTier": "common",
+      "inventoryIconId": "icon_comp_common",
+      "worldVisualId": "mesh_comp_common",
+      "weight": 0.1,
+      "goldValue": 15,
+      "stackable": true,
+      "maxStack": 99,
+      "identifiedByDefault": true
+    },
+    {
+      "id": "comp_uncommon",
+      "name": { "en": "Uncommon Component", "hu": "Nem gyakori komponens" },
+      "category": "resource",
+      "componentTier": "uncommon",
+      "inventoryIconId": "icon_comp_uncommon",
+      "worldVisualId": "mesh_comp_uncommon",
+      "weight": 0.1,
+      "goldValue": 40,
+      "stackable": true,
+      "maxStack": 99,
+      "identifiedByDefault": true
+    },
+    {
+      "id": "comp_rare",
+      "name": { "en": "Rare Component", "hu": "Ritka komponens" },
+      "category": "resource",
+      "componentTier": "rare",
+      "inventoryIconId": "icon_comp_rare",
+      "worldVisualId": "mesh_comp_rare",
+      "weight": 0.1,
+      "goldValue": 120,
+      "stackable": true,
+      "maxStack": 99,
+      "identifiedByDefault": true
+    },
+    {
+      "id": "mat_bat_wing",
+      "name": { "en": "Bat Wing", "hu": "Denevérszárny" },
+      "category": "resource",
+      "inventoryIconId": "icon_bat_wing",
+      "worldVisualId": "mesh_bat_wing",
+      "weight": 0.1,
+      "goldValue": 4,
+      "stackable": true,
+      "maxStack": 10,
+      "identifiedByDefault": true,
+      "craftUnitValue": { "consumesQty": 1, "givesUnits": 1 }
+    },
+    {
+      "id": "mat_goblin_ear",
+      "name": { "en": "Goblin Ear", "hu": "Goblinfül" },
+      "category": "resource",
+      "inventoryIconId": "icon_goblin_ear",
+      "worldVisualId": "mesh_goblin_ear",
+      "weight": 0.1,
+      "goldValue": 4,
+      "stackable": true,
+      "maxStack": 10,
+      "identifiedByDefault": true,
+      "craftUnitValue": { "consumesQty": 1, "givesUnits": 1 }
+    },
+    {
+      "id": "mat_swamp_petals",
+      "name": { "en": "Swamp Petals", "hu": "Mocsárszirom" },
+      "category": "resource",
+      "inventoryIconId": "icon_swamp_petals",
+      "worldVisualId": "mesh_swamp_petals",
+      "weight": 0.05,
+      "goldValue": 2,
+      "stackable": true,
+      "maxStack": 20,
+      "identifiedByDefault": true,
+      "craftUnitValue": { "consumesQty": 3, "givesUnits": 1 }
+    },
+    {
+      "id": "mat_peat_mushroom",
+      "name": { "en": "Peat Mushroom", "hu": "Tőzeggomba" },
+      "category": "resource",
+      "inventoryIconId": "icon_peat_mushroom",
+      "worldVisualId": "mesh_peat_mushroom",
+      "weight": 0.1,
+      "goldValue": 4,
+      "stackable": true,
+      "maxStack": 20,
+      "identifiedByDefault": true,
+      "craftUnitValue": { "consumesQty": 1, "givesUnits": 1 }
+    },
+    {
+      "id": "mat_ark_fruit",
+      "name": { "en": "Ark Fruit", "hu": "Ark gyümölcs" },
+      "category": "resource",
+      "inventoryIconId": "icon_ark_fruit",
+      "worldVisualId": "mesh_ark_fruit",
+      "weight": 0.1,
+      "goldValue": 3,
+      "stackable": true,
+      "maxStack": 20,
+      "identifiedByDefault": true,
+      "craftUnitValue": { "consumesQty": 2, "givesUnits": 1 }
+    },
+    {
+      "id": "mat_honeydew",
+      "name": { "en": "Honeydew", "hu": "Mézharmat" },
+      "category": "resource",
+      "inventoryIconId": "icon_honeydew",
+      "worldVisualId": "mesh_honeydew",
+      "weight": 0.1,
+      "goldValue": 5,
+      "stackable": true,
+      "maxStack": 20,
+      "identifiedByDefault": true,
+      "craftUnitValue": { "consumesQty": 1, "givesUnits": 1 }
+    },
+    {
+      "id": "mat_charcoal",
+      "name": { "en": "Charcoal", "hu": "Szén" },
+      "category": "resource",
+      "componentTier": "unique",
+      "inventoryIconId": "icon_charcoal",
+      "worldVisualId": "mesh_charcoal",
+      "weight": 0.2,
+      "goldValue": 6,
+      "stackable": true,
+      "maxStack": 20,
+      "identifiedByDefault": true
+    },
+    {
+      "id": "mat_eyeball",
+      "name": { "en": "Preserved Eyeball", "hu": "Szemgolyó" },
+      "category": "resource",
+      "componentTier": "unique",
+      "inventoryIconId": "icon_eyeball",
+      "worldVisualId": "mesh_eyeball",
+      "weight": 0.1,
+      "goldValue": 18,
+      "stackable": true,
+      "maxStack": 10,
+      "identifiedByDefault": true
+    },
+    {
+      "id": "potion_mana",
+      "name": { "en": "Mana Potion", "hu": "Manaital" },
+      "category": "consumable",
+      "inventoryIconId": "icon_potion_blue",
+      "worldVisualId": "mesh_potion_blue",
+      "weight": 0.5,
+      "goldValue": 45,
+      "stackable": true,
+      "maxStack": 10,
+      "identifiedByDefault": true,
+      "consumableEffect": {
+        "restoreManaFlat": 15
+      }
+    },
+    {
+      "id": "potion_healing",
+      "name": { "en": "Healing Potion", "hu": "Gyógyital" },
+      "category": "consumable",
+      "inventoryIconId": "icon_potion_red",
+      "worldVisualId": "mesh_potion_red",
+      "weight": 0.5,
+      "goldValue": 40,
+      "stackable": true,
+      "maxStack": 10,
+      "identifiedByDefault": true,
+      "consumableEffect": {
+        "healDice": "2d4+2"
+      }
+    },
+    {
+      "id": "scroll_fire_spell",
+      "name": { "en": "Scroll of Flame Bolt", "hu": "Tűzlövedék tekercs" },
+      "category": "scroll",
+      "inventoryIconId": "icon_scroll_fire",
+      "worldVisualId": "mesh_scroll_fire",
+      "weight": 0.2,
+      "goldValue": 90,
+      "stackable": true,
+      "maxStack": 5,
+      "identifiedByDefault": true,
+      "linkedSpellId": "fire_spell"
+    }
+  ],
+  "monsters": [
+    {
+      "id": "orc_warrior",
+      "name": { "en": "Orc Warrior", "hu": "Ork harcos" },
+      "actorVisualId": "actor_orc_warrior",
+      "isUndead": false,
+      "levelOrHd": 1,
+      "maxHpDice": "1d8+12",
+      "baseAc": 6,
+      "thac0": 19,
+      "morale": 8,
+      "xpReward": 35,
+      "attacks": [
+        { "name": { "en": "Axe Slash", "hu": "Fejszecsapás" }, "damageDice": "1d8", "damageType": "slashing", "attackSpeedMs": 1600 }
+      ],
+      "resistances": {},
+      "lootTable": [
+        { "itemId": "mat_goblin_ear", "dropChance": 0.5, "minQty": 1, "maxQty": 1 }
+      ]
+    },
+    {
+      "id": "swamp_crawler",
+      "name": { "en": "Swamp Crawler", "hu": "Mocsári lény" },
+      "actorVisualId": "actor_crawler",
+      "isUndead": false,
+      "levelOrHd": 2,
+      "maxHpDice": "2d8+8",
+      "baseAc": 7,
+      "thac0": 18,
+      "morale": 9,
+      "xpReward": 65,
+      "attacks": [
+        { "name": { "en": "Acid Bite", "hu": "Savas harapás" }, "damageDice": "1d6", "damageType": "acid", "attackSpeedMs": 1500 }
+      ],
+      "resistances": { "fire": 0 },
+      "lootTable": [
+        { "itemId": "mat_swamp_petals", "dropChance": 0.6, "minQty": 3, "maxQty": 3 }
+      ]
+    }
+  ],
+  "checkRules": [
+    {
+      "id": "SPELL_CRAFT",
+      "name": { "en": "Arcane Knowledge", "hu": "Mágiaismeret" },
+      "formula": "1d20 + intMod + level",
+      "defaultDc": 13
+    }
+  ],
+  "craftRecipes": [
+    {
+      "id": "craft_common",
+      "name": { "en": "Craft Common Component", "hu": "Hétköznapi komponens készítése" },
+      "outputItemId": "comp_common",
+      "outputQty": 1,
+      "unitCost": 3,
+      "goldFee": 0
+    },
+    {
+      "id": "craft_uncommon",
+      "name": { "en": "Craft Uncommon Component", "hu": "Nem gyakori komponens készítése" },
+      "outputItemId": "comp_uncommon",
+      "outputQty": 1,
+      "unitCost": 5,
+      "goldFee": 0
+    },
+    {
+      "id": "craft_rare",
+      "name": { "en": "Craft Rare Component", "hu": "Ritka komponens készítése" },
+      "outputItemId": "comp_rare",
+      "outputQty": 1,
+      "unitCost": 10,
+      "goldFee": 0
+    }
+  ],
+  "helpEntries": [
+    {
+      "id": "balzaali_memory",
+      "title": { "en": "Memory of Balzaali", "hu": "Balzaali Emlékezete" },
+      "body": {
+        "en": "Learned spells remain known and are powered by mana, per-spell cooldowns, and alchemical components. Energy magic (Magic Missile, 10 mana) requires no components; fire requires charcoal; illusion requires an eyeball. Scrolls release bound spells without spending mana or components.",
+        "hu": "A megtanult varázslatok nem fogynak el memorizálásként: manával, varázslatonkénti visszatöltődéssel és komponensekkel működnek. Az energiamágia (Mágikus lövedék, 10 mana) nem igényel komponenst; a tűzmágia szenet, az illúzió szemgolyót is kér. A tekercs manamentesen süthető el."
+      }
+    }
+  ],
+  "partyPresets": [
+    {
+      "id": "balzaali_party",
+      "name": { "en": "Balzaali Initiate Party", "hu": "Balzaali tanítvány csapat" },
+      "initialInventory": {
+        "gold": 50,
+        "quantities": {
+          "comp_common": 2,
+          "comp_uncommon": 1,
+          "mat_bat_wing": 2,
+          "mat_goblin_ear": 1,
+          "mat_swamp_petals": 3,
+          "mat_peat_mushroom": 1,
+          "mat_ark_fruit": 2,
+          "mat_honeydew": 1,
+          "mat_charcoal": 2,
+          "mat_eyeball": 1,
+          "potion_mana": 2,
+          "potion_healing": 1,
+          "scroll_fire_spell": 1
+        },
+        "lockedItemIds": [],
+        "workshopAvailable": true
+      },
+      "members": [
+        {
+          "id": "char_balzaali_mage",
+          "name": "Lyra Balzaali",
+          "portraitId": "portrait_mage_elf",
+          "raceId": "elf",
+          "classIds": ["mage"],
+          "alignment": "CG",
+          "row": "back",
+          "levels": { "mage": 3 },
+          "xp": { "mage": 5200 },
+          "stats": { "STR": 9, "INT": 18, "WIS": 13, "DEX": 14, "CON": 12, "CHA": 14 },
+          "currentHp": 16,
+          "maxHp": 16,
+          "currentMana": 30,
+          "maxMana": 30,
+          "morale": 9,
+          "equipped": { "main_hand": "dagger" },
+          "spellbookIds": ["magic_missile", "fire_spell", "arcane_armor", "mystic_shield", "illusion_phantasm"],
+          "memorizedSpellIds": [],
+          "learnedSpellIds": ["magic_missile", "fire_spell", "arcane_armor", "mystic_shield", "illusion_phantasm"],
+          "activeStatuses": []
+        },
+        {
+          "id": "char_balzaali_guard",
+          "name": "Kaelen",
+          "portraitId": "portrait_fighter_m",
+          "raceId": "human",
+          "classIds": ["fighter"],
+          "alignment": "LN",
+          "row": "front",
+          "levels": { "fighter": 3 },
+          "xp": { "fighter": 4500 },
+          "stats": { "STR": 16, "INT": 10, "WIS": 11, "DEX": 12, "CON": 15, "CHA": 11 },
+          "currentHp": 28,
+          "maxHp": 28,
+          "currentMana": 0,
+          "maxMana": 0,
+          "morale": 10,
+          "equipped": { "main_hand": "dagger" },
+          "spellbookIds": [],
+          "memorizedSpellIds": [],
+          "learnedSpellIds": [],
+          "activeStatuses": []
+        }
+      ]
+    }
+  ]
+}

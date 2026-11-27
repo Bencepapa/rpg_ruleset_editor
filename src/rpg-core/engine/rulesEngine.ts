@@ -11,6 +11,7 @@ import {
   RulesetBundle,
   SpellDef,
 } from '../types/ruleset.types';
+import { TimedEffectInstance, TraceRollEntry } from '../runtime/events';
 import { RngFn, rollDiceExpression } from './dice';
 
 export function getStrAttackMod(str: number): number {
@@ -112,9 +113,39 @@ export function computeEffectiveStats(
   };
 }
 
-export function computeCharacterSheet(
+export function computeMaxMana(
   bundle: RulesetBundle,
   member: CharacterSheetState
+): number {
+  if (member.maxMana !== undefined) {
+    return member.maxMana;
+  }
+  const classDefs = member.classIds
+    .map((id) => bundle.classes.find((c) => c.id === id))
+    .filter((c): c is ClassDef => Boolean(c));
+  const casterClasses = classDefs.filter((c) => c.resourceType !== 'none');
+  if (casterClasses.length === 0) return 0;
+
+  const race = bundle.races.find((r) => r.id === member.raceId);
+  const effStats = computeEffectiveStats(member, race);
+  const cfg = bundle.globalRules.manaConfig;
+  const baseMana = cfg?.baseMana ?? 10;
+  const perPrime = cfg?.manaPerPrimePoint ?? 2;
+
+  let bestPrime = 10;
+  let bestLevel = 1;
+  for (const cls of casterClasses) {
+    bestLevel = Math.max(bestLevel, member.levels[cls.id] ?? 1);
+    const statId = cls.spellSchool === 'cleric' ? 'WIS' : 'INT';
+    bestPrime = Math.max(bestPrime, effStats[statId]);
+  }
+  return Math.max(0, baseMana + Math.max(0, bestPrime - 10) * perPrime + (bestLevel - 1) * 4);
+}
+
+export function computeCharacterSheet(
+  bundle: RulesetBundle,
+  member: CharacterSheetState,
+  timedEffects: TimedEffectInstance[] = []
 ): ComputedCharacterSheet {
   const race = bundle.races.find((r) => r.id === member.raceId);
   const effectiveStats = computeEffectiveStats(member, race);
@@ -170,16 +201,33 @@ export function computeCharacterSheet(
   const weaponMagicBonus = mainWeapon?.weaponStats?.magicBonus ?? 0;
   const blessedBonus = member.activeStatuses.includes('blessed') ? 1 : 0;
 
-  // Base AC starts at 10 (unarmored), replaced by chest armor or base AC spells (non-stacking: take best/lowest)
+  // Base AC starts at 10 (unarmored), replaced by chest armor or data-driven timed AC overrides
   let baseAc = 10;
   const chestItem = member.equipped.chest ? itemMap.get(member.equipped.chest) : undefined;
   if (chestItem?.armorStats?.baseAc !== undefined) {
     baseAc = Math.min(baseAc, chestItem.armorStats.baseAc);
   }
-  if (member.activeStatuses.includes('armor_spell')) {
+
+  const memberAcEffects = timedEffects.filter(
+    (e) => e.targetId === member.id && e.effectType === 'ac_override' && e.setBaseAc !== undefined
+  );
+  for (const eff of memberAcEffects) {
+    if (eff.setBaseAc !== undefined) {
+      baseAc = Math.min(baseAc, eff.setBaseAc);
+    }
+  }
+
+  // Legacy fallback only when no timed effect instance drives that status
+  if (
+    member.activeStatuses.includes('armor_spell') &&
+    !memberAcEffects.some((e) => e.applyStatus === 'armor_spell')
+  ) {
     baseAc = Math.min(baseAc, 6);
   }
-  if (member.activeStatuses.includes('shield_spell')) {
+  if (
+    member.activeStatuses.includes('shield_spell') &&
+    !memberAcEffects.some((e) => e.applyStatus === 'shield_spell')
+  ) {
     baseAc = Math.min(baseAc, 4);
   }
 
@@ -196,6 +244,9 @@ export function computeCharacterSheet(
   const protEvilBonus = member.activeStatuses.includes('protected_evil') ? 2 : 0;
   const effectiveAc = baseAc - dexAcMod - shieldAndMiscBonus - protEvilBonus;
   const modifiedThac0 = bestBaseThac0 - strAttackMod - weaponMagicBonus - blessedBonus;
+
+  const maxMana = computeMaxMana(bundle, member);
+  const currentMana = member.currentMana !== undefined ? Math.min(maxMana, member.currentMana) : maxMana;
 
   const isAlive =
     member.currentHp > 0 &&
@@ -214,6 +265,8 @@ export function computeCharacterSheet(
     modifiedThac0,
     effectiveAc,
     maxSpellSlots,
+    maxMana,
+    currentMana,
     resourceType,
     hasPrimeXpBonus,
     isAlive,
@@ -294,35 +347,99 @@ export function resolveThac0Attack(
   };
 }
 
+export interface SpellDamageDetail {
+  rawDamage: number;
+  finalDamage: number;
+  resist: number;
+  formula: string;
+  rolls: TraceRollEntry[];
+}
+
+export function calculateSpellDamageDetailed(
+  spell: SpellDef,
+  casterLevel: number,
+  targetResistances: Partial<Record<DamageType, number>>,
+  rng: RngFn = Math.random
+): SpellDamageDetail {
+  const dice = spell.formula.dice;
+  if (!dice) {
+    return { rawDamage: 0, finalDamage: 0, resist: 0, formula: '0', rolls: [] };
+  }
+
+  let raw = 0;
+  const rolls: TraceRollEntry[] = [];
+  let formula = dice;
+
+  if (spell.formula.scalesWithCasterLevel) {
+    if (spell.id === 'magic_missile') {
+      const missiles = Math.min(5, 1 + Math.floor((casterLevel - 1) / 2));
+      formula = `${missiles} × (${dice})`;
+      for (let i = 0; i < missiles; i++) {
+        const res = rollDiceExpression(dice, rng);
+        raw += res.total;
+        rolls.push({
+          label: `Missile #${i + 1}`,
+          expression: dice,
+          rawSummary: res.rawSummary,
+          total: res.total,
+        });
+      }
+    } else {
+      const count = Math.max(1, casterLevel);
+      formula = `${count} × (${dice})`;
+      for (let i = 0; i < count; i++) {
+        const res = rollDiceExpression(dice, rng);
+        raw += res.total;
+        rolls.push({
+          label: `Level Die #${i + 1}`,
+          expression: dice,
+          rawSummary: res.rawSummary,
+          total: res.total,
+        });
+      }
+    }
+  } else {
+    const res = rollDiceExpression(dice, rng);
+    raw = res.total;
+    rolls.push({
+      label: spell.name.en,
+      expression: dice,
+      rawSummary: res.rawSummary,
+      total: res.total,
+    });
+  }
+
+  const dmgType = spell.formula.damageType ?? 'magic';
+  const resist = targetResistances[dmgType] ?? 0;
+  const finalDamage = resist >= 1 ? 0 : Math.max(1, Math.floor(raw * Math.max(0, 1 - resist)));
+
+  return { rawDamage: raw, finalDamage, resist, formula, rolls };
+}
+
 export function calculateSpellDamage(
   spell: SpellDef,
   casterLevel: number,
   targetResistances: Partial<Record<DamageType, number>>,
   rng: RngFn = Math.random
 ): number {
-  const dice = spell.formula.dice;
-  if (!dice) return 0;
+  return calculateSpellDamageDetailed(spell, casterLevel, targetResistances, rng).finalDamage;
+}
 
-  let raw = 0;
-  if (spell.formula.scalesWithCasterLevel) {
-    if (spell.id === 'magic_missile') {
-      const missiles = Math.min(5, 1 + Math.floor((casterLevel - 1) / 2));
-      for (let i = 0; i < missiles; i++) {
-        raw += rollDiceExpression(dice, rng).total;
-      }
-    } else {
-      for (let i = 0; i < Math.max(1, casterLevel); i++) {
-        raw += rollDiceExpression(dice, rng).total;
-      }
-    }
-  } else {
-    raw = rollDiceExpression(dice, rng).total;
-  }
-
-  const dmgType = spell.formula.damageType ?? 'magic';
-  const resist = targetResistances[dmgType] ?? 0;
-  if (resist >= 1) return 0;
-  return Math.max(1, Math.floor(raw * Math.max(0, 1 - resist)));
+export function resolveSavingThrow(
+  targetLevelOrHd: number,
+  saveDc: number = 12,
+  rng: RngFn = Math.random
+): { d20: number; bonus: number; total: number; targetDc: number; saved: boolean } {
+  const d20 = Math.floor(rng() * 20) + 1;
+  const bonus = Math.floor(Math.max(0, targetLevelOrHd) / 2);
+  const total = d20 + bonus;
+  return {
+    d20,
+    bonus,
+    total,
+    targetDc: saveDc,
+    saved: total >= saveDc,
+  };
 }
 
 export function resolveMoraleCheck(

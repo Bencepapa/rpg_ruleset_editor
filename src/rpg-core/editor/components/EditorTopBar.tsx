@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
+  FlaskConical,
   Redo2,
   RotateCcw,
   Save,
@@ -17,6 +18,7 @@ import { useRulesetEditorStore } from '../store/useRulesetEditorStore';
 interface EditorTopBarProps {
   onClose: () => void;
   onSaveToProject?: (bundle: RulesetBundle) => Promise<void>;
+  onOpenTrialLab?: () => void;
 }
 
 const ALL_TABS: EditorTabId[] = [
@@ -31,7 +33,11 @@ const ALL_TABS: EditorTabId[] = [
   'test',
 ];
 
-export const EditorTopBar: React.FC<EditorTopBarProps> = ({ onClose, onSaveToProject }) => {
+export const EditorTopBar: React.FC<EditorTopBarProps> = ({
+  onClose,
+  onSaveToProject,
+  onOpenTrialLab,
+}) => {
   const {
     bundle,
     past,
@@ -318,6 +324,17 @@ export const EditorTopBar: React.FC<EditorTopBarProps> = ({ onClose, onSaveToPro
             EN
           </button>
         </div>
+
+        {onOpenTrialLab && (
+          <button
+            type="button"
+            onClick={onOpenTrialLab}
+            className="flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded border border-[#C6A365] bg-[#17191B] text-[#C6A365] hover:bg-[#24211c] whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <FlaskConical className="w-3.5 h-3.5" />
+            <span>{locale === 'hu' ? 'Balzaali próbalabor' : 'Balzaali Lab'}</span>
+          </button>
+        )}
 
         <button
           type="button"

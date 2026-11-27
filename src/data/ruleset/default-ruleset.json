@@ -1213,6 +1213,15 @@
     {
       "id": "classic_delvers",
       "name": { "en": "Classic Delvers (Lvl 3)", "hu": "Klasszikus kalandozók (3. szint)" },
+      "initialInventory": {
+        "gold": 100,
+        "quantities": {
+          "potion_healing": 2,
+          "scroll_fireball": 1
+        },
+        "lockedItemIds": [],
+        "workshopAvailable": false
+      },
       "members": [
         {
           "id": "char_aldric",

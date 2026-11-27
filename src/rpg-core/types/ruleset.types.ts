@@ -65,6 +65,11 @@ export interface RaceDef {
   };
 }
 
+export interface SpellCostItem {
+  itemId: string;
+  quantity: number;
+}
+
 export interface SpellFormula {
   effectType: 'damage' | 'heal' | 'ac_override' | 'buff' | 'debuff' | 'cure_status' | 'utility';
   dice?: string;
@@ -77,7 +82,9 @@ export interface SpellFormula {
   durationSec?: number;
   moraleDelta?: number;
   saveNegates?: boolean;
+  saveDc?: number;
   immuneTags?: string[];
+  multiHitCount?: number;
 }
 
 export interface SpellDef {
@@ -91,6 +98,12 @@ export interface SpellDef {
     | 'single_enemy' | 'front_row_enemies' | 'all_enemies' | 'cross_aoe';
   requiresFrontRow: boolean;
   castTimeMs: number;
+  manaCost?: number;
+  cooldownSec?: number;
+  cooldownMs?: number;
+  componentTier?: 'none' | 'common' | 'uncommon' | 'rare';
+  extraComponents?: SpellCostItem[];
+  magicTag?: 'energy' | 'fire' | 'illusion' | 'frost' | 'healing' | 'arcane';
   formula: SpellFormula;
   description: LocalizedText;
 }
@@ -108,6 +121,11 @@ export interface ItemDef {
   maxStack: number;
   cursed?: boolean;
   identifiedByDefault: boolean;
+  componentTier?: 'common' | 'uncommon' | 'rare' | 'unique';
+  craftUnitValue?: {
+    consumesQty: number;
+    givesUnits: number;
+  };
   weaponStats?: {
     damageDice: string;
     damageType: DamageType;
@@ -125,6 +143,8 @@ export interface ItemDef {
   linkedSpellId?: string;
   consumableEffect?: {
     healDice?: string;
+    restoreManaDice?: string;
+    restoreManaFlat?: number;
     cureStatus?: StatusEffectId[];
     moraleBonus?: number;
   };
@@ -180,17 +200,49 @@ export interface CharacterSheetState {
   stats: Record<PrimaryStatId, number>;
   currentHp: number;
   maxHp: number;
+  currentMana?: number;
+  maxMana?: number;
   morale: number;
   equipped: Partial<Record<EquipmentSlot, string>>;
   spellbookIds: string[];
   memorizedSpellIds: string[];
+  learnedSpellIds?: string[];
   activeStatuses: StatusEffectId[];
+}
+
+export interface InventoryConfig {
+  gold: number;
+  quantities: Record<string, number>;
+  lockedItemIds?: string[];
+  workshopAvailable?: boolean;
 }
 
 export interface PartyPresetDef {
   id: string;
   name: LocalizedText;
   members: CharacterSheetState[];
+  initialInventory?: InventoryConfig;
+}
+
+export interface CraftingRecipeDef {
+  id: string;
+  name: LocalizedText;
+  outputItemId: string;
+  outputQty: number;
+  unitCost: number;
+  goldFee?: number;
+}
+
+export interface ManaRulesConfig {
+  baseMana?: number;
+  manaPerPrimePoint?: number;
+  restRegenFraction?: number;
+}
+
+export interface ScrollRulesConfig {
+  manaExempt?: boolean;
+  componentsExempt?: boolean;
+  cooldownExempt?: boolean;
 }
 
 export interface GlobalRulesDef {
@@ -199,10 +251,21 @@ export interface GlobalRulesDef {
   critHitD20: number;
   critMissD20: number;
   moraleCheckDice: string;
+  spellcastingMode?: 'memorized' | 'balzaali';
+  tierComponentMap?: Partial<Record<'1' | '2' | '3' | '4' | '5' | '6', string>>;
+  manaConfig?: ManaRulesConfig;
+  scrollRules?: ScrollRulesConfig;
+}
+
+export interface HelpEntryDef {
+  id: string;
+  title: LocalizedText;
+  body: LocalizedText;
 }
 
 export interface RulesetBundle {
   schemaVersion: '1.0.0';
+  rulesetVersion?: string;
   rulesetId: string;
   supportedLocales?: string[];
   title: LocalizedText;
@@ -214,6 +277,8 @@ export interface RulesetBundle {
   monsters: MonsterDef[];
   checkRules: CheckRuleDef[];
   partyPresets: PartyPresetDef[];
+  craftRecipes?: CraftingRecipeDef[];
+  helpEntries?: HelpEntryDef[];
 }
 
 export type EditorTabId =
@@ -247,6 +312,8 @@ export interface ComputedCharacterSheet {
   modifiedThac0: number;
   effectiveAc: number;
   maxSpellSlots: [number, number, number, number, number, number];
+  maxMana: number;
+  currentMana: number;
   resourceType: 'mana' | 'energy' | 'none';
   hasPrimeXpBonus: boolean;
   isAlive: boolean;
@@ -356,6 +423,11 @@ export const RaceDefSchema = z.object({
   }),
 });
 
+export const SpellCostItemSchema = z.object({
+  itemId: z.string().min(1),
+  quantity: z.number().int().min(1),
+});
+
 export const SpellDefSchema = z.object({
   id: z.string().min(1),
   name: LocalizedTextSchema,
@@ -368,6 +440,12 @@ export const SpellDefSchema = z.object({
   ]),
   requiresFrontRow: z.boolean(),
   castTimeMs: z.number().min(0),
+  manaCost: z.number().min(0).optional(),
+  cooldownSec: z.number().min(0).optional(),
+  cooldownMs: z.number().min(0).optional(),
+  componentTier: z.enum(['none', 'common', 'uncommon', 'rare']).optional(),
+  extraComponents: z.array(SpellCostItemSchema).optional(),
+  magicTag: z.enum(['energy', 'fire', 'illusion', 'frost', 'healing', 'arcane']).optional(),
   formula: z.object({
     effectType: z.enum(['damage', 'heal', 'ac_override', 'buff', 'debuff', 'cure_status', 'utility']),
     dice: z.string().optional(),
@@ -377,10 +455,12 @@ export const SpellDefSchema = z.object({
     nonStackingGroup: z.string().optional(),
     applyStatus: StatusEffectIdSchema.optional(),
     removeStatus: z.array(StatusEffectIdSchema).optional(),
-    durationSec: z.number().optional(),
+    durationSec: z.number().min(0).optional(),
     moraleDelta: z.number().optional(),
     saveNegates: z.boolean().optional(),
+    saveDc: z.number().optional(),
     immuneTags: z.array(z.string()).optional(),
+    multiHitCount: z.number().int().min(1).optional(),
   }),
   description: LocalizedTextSchema,
 });
@@ -398,6 +478,11 @@ export const ItemDefSchema = z.object({
   maxStack: z.number().int().min(1),
   cursed: z.boolean().optional(),
   identifiedByDefault: z.boolean(),
+  componentTier: z.enum(['common', 'uncommon', 'rare', 'unique']).optional(),
+  craftUnitValue: z.object({
+    consumesQty: z.number().int().min(1),
+    givesUnits: z.number().int().min(1),
+  }).optional(),
   weaponStats: z.object({
     damageDice: z.string(),
     damageType: DamageTypeSchema,
@@ -415,6 +500,8 @@ export const ItemDefSchema = z.object({
   linkedSpellId: z.string().optional(),
   consumableEffect: z.object({
     healDice: z.string().optional(),
+    restoreManaDice: z.string().optional(),
+    restoreManaFlat: z.number().min(0).optional(),
     cureStatus: z.array(StatusEffectIdSchema).optional(),
     moraleBonus: z.number().optional(),
   }).optional(),
@@ -473,15 +560,41 @@ export const CharacterSheetStateSchema = z.object({
   }),
   currentHp: z.number(),
   maxHp: z.number().min(1),
+  currentMana: z.number().min(0).optional(),
+  maxMana: z.number().min(0).optional(),
   morale: z.number().min(2).max(12),
   equipped: z.record(z.string(), z.string()),
   spellbookIds: z.array(z.string()),
   memorizedSpellIds: z.array(z.string()),
+  learnedSpellIds: z.array(z.string()).optional(),
   activeStatuses: z.array(StatusEffectIdSchema),
+});
+
+export const InventoryConfigSchema = z.object({
+  gold: z.number().min(0),
+  quantities: z.record(z.string(), z.number().int().min(0)),
+  lockedItemIds: z.array(z.string()).optional(),
+  workshopAvailable: z.boolean().optional(),
+});
+
+export const CraftingRecipeDefSchema = z.object({
+  id: z.string().min(1),
+  name: LocalizedTextSchema,
+  outputItemId: z.string().min(1),
+  outputQty: z.number().int().min(1),
+  unitCost: z.number().int().min(1),
+  goldFee: z.number().min(0).optional(),
+});
+
+export const HelpEntryDefSchema = z.object({
+  id: z.string().min(1),
+  title: LocalizedTextSchema,
+  body: LocalizedTextSchema,
 });
 
 export const RulesetBundleSchema = z.object({
   schemaVersion: z.literal('1.0.0'),
+  rulesetVersion: z.string().min(1).optional(),
   rulesetId: z.string().min(1),
   supportedLocales: z.array(z.string().min(2)).optional(),
   title: LocalizedTextSchema,
@@ -491,6 +604,18 @@ export const RulesetBundleSchema = z.object({
     critHitD20: z.number().int().min(1).max(20),
     critMissD20: z.number().int().min(1).max(20),
     moraleCheckDice: z.string().min(1),
+    spellcastingMode: z.enum(['memorized', 'balzaali']).optional(),
+    tierComponentMap: z.record(z.string(), z.string()).optional(),
+    manaConfig: z.object({
+      baseMana: z.number().min(0).optional(),
+      manaPerPrimePoint: z.number().min(0).optional(),
+      restRegenFraction: z.number().min(0).max(1).optional(),
+    }).optional(),
+    scrollRules: z.object({
+      manaExempt: z.boolean().optional(),
+      componentsExempt: z.boolean().optional(),
+      cooldownExempt: z.boolean().optional(),
+    }).optional(),
   }),
   classes: z.array(ClassDefSchema),
   races: z.array(RaceDefSchema),
@@ -502,5 +627,8 @@ export const RulesetBundleSchema = z.object({
     id: z.string().min(1),
     name: LocalizedTextSchema,
     members: z.array(CharacterSheetStateSchema),
+    initialInventory: InventoryConfigSchema.optional(),
   })),
+  craftRecipes: z.array(CraftingRecipeDefSchema).optional(),
+  helpEntries: z.array(HelpEntryDefSchema).optional(),
 });

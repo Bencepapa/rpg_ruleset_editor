@@ -1,22 +1,60 @@
-import { RulesetBundle, RulesetBundleSchema, ValidationIssue } from '../types/ruleset.types';
+import { EditorTabId, RulesetBundle, RulesetBundleSchema, ValidationIssue } from '../types/ruleset.types';
 
-export function validateRuleset(bundle: RulesetBundle): ValidationIssue[] {
+function collectDuplicateIssues(
+  items: Array<{ id: string }>,
+  tab: EditorTabId,
+  labelEn: string,
+  labelHu: string,
+  issues: ValidationIssue[]
+): void {
+  const seen = new Set<string>();
+  for (const item of items) {
+    if (seen.has(item.id)) {
+      issues.push({
+        id: `dup_${tab}_${item.id}`,
+        severity: 'error',
+        tab,
+        entityId: item.id,
+        message: {
+          en: `Duplicate ${labelEn} ID "${item.id}".`,
+          hu: `Duplikált ${labelHu} azonosító: "${item.id}".`,
+        },
+      });
+    } else {
+      seen.add(item.id);
+    }
+  }
+}
+
+export function validateRuleset(input: unknown): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
 
-  const parsed = RulesetBundleSchema.safeParse(bundle);
+  const parsed = RulesetBundleSchema.safeParse(input);
   if (!parsed.success) {
-    for (const err of parsed.error.issues.slice(0, 10)) {
+    for (const err of parsed.error.issues.slice(0, 15)) {
+      const pathStr = err.path.join('.') || 'root';
       issues.push({
-        id: `schema_${err.path.join('_')}`,
+        id: `schema_${err.path.join('_') || 'root'}`,
         severity: 'error',
         tab: 'stats',
         message: {
-          en: `Schema error at ${err.path.join('.')}: ${err.message}`,
-          hu: `Séma hiba (${err.path.join('.')}): ${err.message}`,
+          en: `Schema error at ${pathStr}: ${err.message}`,
+          hu: `Séma hiba (${pathStr}): ${err.message}`,
         },
       });
     }
+    return issues;
   }
+
+  const bundle = parsed.data as RulesetBundle;
+
+  collectDuplicateIssues(bundle.classes, 'classes', 'class', 'kaszt', issues);
+  collectDuplicateIssues(bundle.races, 'races', 'race', 'faj', issues);
+  collectDuplicateIssues(bundle.spells, 'spells', 'spell', 'varázslat', issues);
+  collectDuplicateIssues(bundle.items, 'items', 'item', 'tárgy', issues);
+  collectDuplicateIssues(bundle.monsters, 'monsters', 'monster', 'szörny', issues);
+  collectDuplicateIssues(bundle.checkRules, 'stats', 'check rule', 'próbaszabály', issues);
+  collectDuplicateIssues(bundle.partyPresets, 'party', 'party preset', 'csapatsablon', issues);
 
   const classMap = new Map(bundle.classes.map((c) => [c.id, c]));
   const raceMap = new Map(bundle.races.map((r) => [r.id, r]));
@@ -65,6 +103,38 @@ export function validateRuleset(bundle: RulesetBundle): ValidationIssue[] {
     }
   }
 
+  // Validate Spells (R04 formula completeness + component references)
+  for (const spell of bundle.spells) {
+    if (spell.formula.effectType === 'ac_override' && spell.formula.setBaseAc === undefined) {
+      issues.push({
+        id: `spell_ac_override_${spell.id}`,
+        severity: 'error',
+        tab: 'spells',
+        entityId: spell.id,
+        message: {
+          en: `Spell "${spell.name.en}" uses ac_override without setBaseAc.`,
+          hu: `A(z) "${spell.name.hu}" ac_override varázslathoz hiányzik a setBaseAc érték.`,
+        },
+      });
+    }
+    if (spell.extraComponents) {
+      for (const comp of spell.extraComponents) {
+        if (!itemMap.has(comp.itemId)) {
+          issues.push({
+            id: `spell_comp_${spell.id}_${comp.itemId}`,
+            severity: 'error',
+            tab: 'spells',
+            entityId: spell.id,
+            message: {
+              en: `Spell "${spell.name.en}" references unknown component item "${comp.itemId}".`,
+              hu: `A(z) "${spell.name.hu}" varázslat ismeretlen komponensre hivatkozik: "${comp.itemId}".`,
+            },
+          });
+        }
+      }
+    }
+  }
+
   // Validate Items (2-asset rule & linked spells)
   for (const item of bundle.items) {
     if (!item.inventoryIconId.trim()) {
@@ -102,6 +172,25 @@ export function validateRuleset(bundle: RulesetBundle): ValidationIssue[] {
           hu: `A(z) "${item.name.hu}" tekercs érvénytelen varázslatra hivatkozik.`,
         },
       });
+    }
+  }
+
+  // Validate Craft Recipes
+  if (bundle.craftRecipes) {
+    collectDuplicateIssues(bundle.craftRecipes, 'items', 'craft recipe', 'craft recept', issues);
+    for (const recipe of bundle.craftRecipes) {
+      if (!itemMap.has(recipe.outputItemId)) {
+        issues.push({
+          id: `recipe_output_${recipe.id}`,
+          severity: 'error',
+          tab: 'items',
+          entityId: recipe.id,
+          message: {
+            en: `Craft recipe "${recipe.id}" references unknown output item "${recipe.outputItemId}".`,
+            hu: `A(z) "${recipe.id}" recept ismeretlen kimeneti tárgyra hivatkozik: "${recipe.outputItemId}".`,
+          },
+        });
+      }
     }
   }
 

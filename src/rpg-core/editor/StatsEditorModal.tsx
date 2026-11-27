@@ -21,6 +21,7 @@ export interface StatsEditorModalProps {
   initialTab?: EditorTabId;
   initialEntityId?: string;
   onSaveToProject?: (bundle: RulesetBundle) => Promise<void>;
+  onOpenTrialLab?: () => void;
 }
 
 export const StatsEditorModal: React.FC<StatsEditorModalProps> = ({
@@ -30,6 +31,7 @@ export const StatsEditorModal: React.FC<StatsEditorModalProps> = ({
   initialTab,
   initialEntityId,
   onSaveToProject,
+  onOpenTrialLab,
 }) => {
   const { bundle, activeTab, setActiveTab, setSelectedEntityId, undo, redo } =
     useRulesetEditorStore();
@@ -83,7 +85,11 @@ export const StatsEditorModal: React.FC<StatsEditorModalProps> = ({
       aria-label="AD&D 2e Ruleset & Stats Editor"
       className="fixed inset-0 z-50 bg-[#17191B]/95 text-[#EEE3CA] flex flex-col overflow-hidden"
     >
-      <EditorTopBar onClose={onClose} onSaveToProject={onSaveToProject} />
+      <EditorTopBar
+        onClose={onClose}
+        onSaveToProject={onSaveToProject}
+        onOpenTrialLab={onOpenTrialLab}
+      />
 
       <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
         <EntitySidebar tab={activeTab} />

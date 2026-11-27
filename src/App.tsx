@@ -3,8 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, HeartPulse, Shield, Swords, Users } from 'lucide-react';
+import { BookOpen, FlaskConical, HeartPulse, Shield, Swords, Users } from 'lucide-react';
 import {
+  BalzaaliTrialLab,
   RpgRuntime,
   StatsEditorModal,
   computeCharacterSheet,
@@ -14,6 +15,7 @@ import {
 export default function App() {
   const { bundle, locale, markSaved } = useRulesetEditorStore();
   const [editorOpen, setEditorOpen] = useState(true);
+  const [trialLabOpen, setTrialLabOpen] = useState(false);
   const [runtimeTick, setRuntimeTick] = useState(0);
   const [combatLog, setCombatLog] = useState<string[]>([]);
 
@@ -30,7 +32,10 @@ export default function App() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('autostart') === '1') {
+    if (params.get('lab') === '1') {
+      setEditorOpen(false);
+      setTrialLabOpen(true);
+    } else if (params.get('autostart') === '1') {
       setEditorOpen(true);
     }
   }, []);
@@ -101,6 +106,17 @@ export default function App() {
           >
             <HeartPulse className="w-3.5 h-3.5 text-[#B74541]" />
             <span>Restore Party</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEditorOpen(false);
+              setTrialLabOpen(true);
+            }}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#C6A365] bg-[#17191B] text-xs font-semibold text-[#C6A365] hover:bg-[#24211c] whitespace-nowrap cursor-pointer"
+          >
+            <FlaskConical className="w-3.5 h-3.5" />
+            <span>Balzaali próbalabor</span>
           </button>
           <button
             type="button"
@@ -205,6 +221,16 @@ export default function App() {
         onClose={() => setEditorOpen(false)}
         liveRuntime={runtime}
         onSaveToProject={handleSaveToProject}
+        onOpenTrialLab={() => {
+          setEditorOpen(false);
+          setTrialLabOpen(true);
+        }}
+      />
+
+      <BalzaaliTrialLab
+        isOpen={trialLabOpen}
+        onClose={() => setTrialLabOpen(false)}
+        defaultLocale="hu"
       />
     </div>
   );
